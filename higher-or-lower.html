@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Higher or Lower - Card Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a472a 0%, #0f2818 50%, #1a472a 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow: hidden;
+        }
+
+        .game-container {
+            background: rgba(30, 60, 40, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            max-width: 900px;
+            width: 100%;
+            padding: 40px;
+            position: relative;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .title {
+            font-size: 3em;
+            font-weight: 700;
+            color: #ffd700;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            margin-bottom: 10px;
+            letter-spacing: 2px;
+        }
+
+        .subtitle {
+            color: #b0e0a0;
+            font-size: 1.1em;
+            margin-bottom: 20px;
+        }
+
+        .game-stats {
+            display: flex;
+            justify-content: space-around;
+            gap: 20px;
+            margin-bottom: 40px;
+            flex-wrap: wrap;
+        }
+
+        .stat {
+            text-align: center;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px 25px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 215, 0, 0.3);
+            flex: 1;
+            min-width: 120px;
+        }
+
+        .stat-label {
+            color: #b0e0a0;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-value {
+            color: #ffd700;
+            font-size: 2.2em;
+            font-weight: 700;
+        }
+
+        .game-area {
+            display: none;
+        }
+
+        .game-area.active {
+            display: flex;
+            flex-direction: column;
+            gap: 40px;
+        }
+
+        .cards-display {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            gap: 30px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .card-slot {
+            position: relative;
+            perspective: 1000px;
+        }
+
+        .card {
+            width: 140px;
+            height: 200px;
+            background: white;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+            font-size: 2.5em;
+            font-weight: 700;
+            padding: 10px;
+            text-align: center;
+            line-height: 1.2;
+            transition: transform 0.6s ease-out;
+            position: relative;
+            user-select: none;
+        }
+
+        .card.hearts,
+        .card.diamonds {
+            color: #e63946;
+        }
+
+        .card.clubs,
+        .card.spades {
+            color: #1a1a1a;
+        }
+
+        .card.revealed {
+            animation: slideIn 0.6s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(100px) rotateY(90deg);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0) rotateY(0);
+            }
+        }
+
+        .card.hidden {
+            background: linear-gradient(135deg, #2c3e50, #34495e);
+            color: transparent;
+            font-size: 2em;
+            border: 2px solid #1abc9c;
+            cursor: pointer;
+        }
+
+        .card.hidden::before {
+            content: '?';
+            color: #1abc9c;
+            font-weight: 700;
+            font-size: 3em;
+            position: absolute;
+            opacity: 0.3;
+        }
+
+        .card-label {
+            color: #b0e0a0;
+            font-size: 0.8em;
+            margin-top: 15px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            text-align: center;
+        }
+
+        .vs-label {
+            color: #ffd700;
+            font-size: 1.5em;
+            font-weight: 700;
+            align-self: center;
+        }
+
+        .buttons-area {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin: 30px 0;
+        }
+
+        .btn {
+            padding: 15px 40px;
+            font-size: 1.1em;
+            font-weight: 700;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+        }
+
+        .btn:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-higher {
+            background: linear-gradient(135deg, #1abc9c, #16a085);
+            color: white;
+            min-width: 150px;
+        }
+
+        .btn-higher:hover:not(:disabled) {
+            background: linear-gradient(135deg, #16a085, #128a77);
+        }
+
+        .btn-lower {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: white;
+            min-width: 150px;
+        }
+
+        .btn-lower:hover:not(:disabled) {
+            background: linear-gradient(135deg, #c0392b, #a93226);
+        }
+
+        .btn-next {
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+            color: white;
+        }
+
+        .btn-next:hover:not(:disabled) {
+            background: linear-gradient(135deg, #e67e22, #d35400);
+        }
+
+        .btn-start {
+            background: linear-gradient(135deg, #ffd700, #ffed4e);
+            color: #1a1a1a;
+            font-weight: 900;
+            min-width: 200px;
+            font-size: 1.3em;
+        }
+
+        .btn-start:hover {
+            background: linear-gradient(135deg, #ffed4e, #ffff66);
+            transform: scale(1.05);
+        }
+
+        .result-message {
+            text-align: center;
+            font-size: 1.8em;
+            font-weight: 700;
+            margin: 20px 0;
+            min-height: 40px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .result-message.win {
+            color: #1abc9c;
+            animation: pulse 0.6s ease-out;
+        }
+
+        .result-message.loss {
+            color: #e74c3c;
+            animation: pulse 0.6s ease-out;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .start-screen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 30px;
+            text-align: center;
+        }
+
+        .instructions {
+            color: #b0e0a0;
+            font-size: 1.1em;
+            line-height: 1.8;
+            max-width: 600px;
+        }
+
+        .instructions p {
+            margin-bottom: 15px;
+        }
+
+        .instructions strong {
+            color: #ffd700;
+        }
+
+        .end-screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 30px;
+            text-align: center;
+        }
+
+        .end-screen.active {
+            display: flex;
+        }
+
+        .final-score {
+            font-size: 3em;
+            color: #ffd700;
+            font-weight: 700;
+            margin: 20px 0;
+        }
+
+        .score-message {
+            font-size: 1.5em;
+            color: #b0e0a0;
+            margin-bottom: 20px;
+        }
+
+        .player-input {
+            padding: 12px 20px;
+            font-size: 1.1em;
+            border: 2px solid #ffd700;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.95);
+            color: #1a1a1a;
+            text-align: center;
+            width: 100%;
+            max-width: 300px;
+            transition: all 0.3s ease;
+        }
+
+        .player-input:focus {
+            outline: none;
+            border-color: #ffed4e;
+            box-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+        }
+
+        .leaderboard-section {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 215, 0, 0.3);
+            border-radius: 12px;
+            padding: 25px;
+            margin: 25px 0;
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .leaderboard-title {
+            color: #ffd700;
+            font-size: 1.5em;
+            margin-bottom: 15px;
+            text-align: center;
+            letter-spacing: 2px;
+        }
+
+        .leaderboard {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .leaderboard-entry {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border-left: 3px solid #ffd700;
+            border-radius: 6px;
+            color: #b0e0a0;
+            transition: all 0.3s ease;
+        }
+
+        .leaderboard-entry:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-left-color: #ffed4e;
+        }
+
+        .leaderboard-entry.highlight {
+            background: rgba(255, 215, 0, 0.15);
+            border-left-color: #ffed4e;
+            font-weight: 700;
+            color: #ffed4e;
+        }
+
+        .leaderboard-rank {
+            font-weight: 700;
+            color: #ffd700;
+            min-width: 30px;
+            text-align: center;
+        }
+
+        .leaderboard-name {
+            flex: 1;
+            margin-left: 15px;
+        }
+
+        .leaderboard-score {
+            font-size: 1.2em;
+            font-weight: 700;
+            color: #ffd700;
+        }
+
+        .leaderboard-empty {
+            text-align: center;
+            color: #b0e0a0;
+            padding: 20px;
+            font-style: italic;
+        }
+
+        .end-buttons {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 30px;
+        }
+
+        @media (max-width: 768px) {
+            .end-buttons {
+                flex-direction: column;
+                width: 100%;
+            }
+
+            .end-buttons .btn {
+                width: 100%;
+            }
+        }
+
+        /* Canvas for animations */
+        canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        @media (max-width: 768px) {
+            .game-container {
+                padding: 25px;
+            }
+
+            .title {
+                font-size: 2em;
+            }
+
+            .card {
+                width: 110px;
+                height: 160px;
+                font-size: 2em;
+            }
+
+            .game-stats {
+                gap: 10px;
+            }
+
+            .stat {
+                padding: 12px 15px;
+                min-width: 90px;
+            }
+
+            .stat-value {
+                font-size: 1.6em;
+            }
+
+            .btn {
+                padding: 12px 30px;
+                font-size: 0.95em;
+                min-width: 120px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <div class="title">♠ HIGHER OR LOWER ♦</div>
+            <div class="subtitle">Predict if the next card is higher or lower</div>
+        </div>
+
+        <div class="game-stats">
+            <div class="stat">
+                <div class="stat-label">Streak</div>
+                <div class="stat-value" id="streak-display">0</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">Lives</div>
+                <div class="stat-value" id="lives-display">3</div>
+            </div>
+            <div class="stat">
+                <div class="stat-label">Cards Left</div>
+                <div class="stat-value" id="cards-left">52</div>
+            </div>
+        </div>
+
+        <!-- Start Screen -->
+        <div class="start-screen" id="start-screen">
+            <div class="instructions">
+                <p><strong>🎴 HOW TO PLAY</strong></p>
+                <p>Predict if the <strong>NEXT card</strong> will be <strong>HIGHER</strong> or <strong>LOWER</strong>.</p>
+                <p>The card you guessed becomes the next card automatically!</p>
+                <p>Get it right → 🎆 Fireworks! (Streak +1)</p>
+                <p>Get it wrong → 🌧️ Rain Falls! (Lose 1 life)</p>
+                <p><strong>You have 3 LIVES. How long can you last?</strong></p>
+            </div>
+            <input type="text" id="player-name" class="player-input" placeholder="Enter your name..." maxlength="20">
+            <button class="btn btn-start" onclick="game.startGame()">START GAME</button>
+        </div>
+
+        <!-- Game Area -->
+        <div class="game-area" id="game-area">
+            <div class="result-message" id="result-message"></div>
+
+            <div class="cards-display">
+                <div class="card-slot">
+                    <div class="card" id="current-card"></div>
+                    <div class="card-label">Current Card</div>
+                </div>
+
+                <div class="vs-label">VS</div>
+
+                <div class="card-slot">
+                    <div class="card hidden" id="next-card"></div>
+                    <div class="card-label">Next Card</div>
+                </div>
+            </div>
+
+            <div class="buttons-area" id="button-area">
+                <button class="btn btn-higher" onclick="game.handlePlayerChoice('higher')" id="btn-higher">
+                    ⬆️ HIGHER
+                </button>
+                <button class="btn btn-lower" onclick="game.handlePlayerChoice('lower')" id="btn-lower">
+                    ⬇️ LOWER
+                </button>
+            </div>
+
+            <div class="buttons-area" id="next-round-area" style="display: none;">
+                <button class="btn btn-next" onclick="game.nextRound()">Next Round →</button>
+            </div>
+        </div>
+
+        <!-- End Screen -->
+        <div class="end-screen" id="end-screen">
+            <div class="score-message">GAME OVER!</div>
+            <div>Final Streak</div>
+            <div class="final-score" id="final-score">0</div>
+            <div class="leaderboard-section">
+                <h2 class="leaderboard-title">🏆 LEADERBOARD 🏆</h2>
+                <div class="leaderboard" id="leaderboard">
+                    <div class="leaderboard-empty">No scores yet. Be the first!</div>
+                </div>
+            </div>
+            <div class="end-buttons">
+                <button class="btn btn-start" onclick="game.nextPlayer()">➜ NEXT PLAYER</button>
+                <button class="btn btn-next" onclick="game.restartGame()">↻ PLAY AGAIN</button>
+            </div>
+        </div>
+    </div>
+
+    <canvas id="animation-canvas"></canvas>
+
+    <script>
+        // Card definitions
+        const SUITS = [
+            { symbol: '♥', name: 'hearts', color: 'red' },
+            { symbol: '♦', name: 'diamonds', color: 'red' },
+            { symbol: '♣', name: 'clubs', color: 'black' },
+            { symbol: '♠', name: 'spades', color: 'black' }
+        ];
+
+        const RANKS = [
+            { value: 2, display: '2' },
+            { value: 3, display: '3' },
+            { value: 4, display: '4' },
+            { value: 5, display: '5' },
+            { value: 6, display: '6' },
+            { value: 7, display: '7' },
+            { value: 8, display: '8' },
+            { value: 9, display: '9' },
+            { value: 10, display: '10' },
+            { value: 11, display: 'J' },
+            { value: 12, display: 'Q' },
+            { value: 13, display: 'K' },
+            { value: 14, display: 'A' }
+        ];
+
+        // Card class
+        class Card {
+            constructor(rank, suit) {
+                this.rank = rank;
+                this.suit = suit;
+            }
+
+            getValue() {
+                return this.rank.value;
+            }
+
+            getDisplay() {
+                return `${this.rank.display}${this.suit.symbol}`;
+            }
+
+            getSuitName() {
+                return this.suit.name;
+            }
+        }
+
+        // Deck class with Fisher-Yates shuffle
+        class Deck {
+            constructor() {
+                this.reset();
+            }
+
+            reset() {
+                this.cards = [];
+                for (let suit of SUITS) {
+                    for (let rank of RANKS) {
+                        this.cards.push(new Card(rank, suit));
+                    }
+                }
+                this.shuffle();
+            }
+
+            shuffle() {
+                for (let i = this.cards.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [this.cards[i], this.cards[j]] = [this.cards[j], this.cards[i]];
+                }
+            }
+
+            dealCard() {
+                if (this.cards.length === 0) {
+                    throw new Error('Deck is empty');
+                }
+                return this.cards.pop();
+            }
+
+            cardsRemaining() {
+                return this.cards.length;
+            }
+        }
+
+        // Animation functions
+        function createFireworksAnimation() {
+            const canvas = document.getElementById('animation-canvas');
+            const ctx = canvas.getContext('2d');
+
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const colors = ['#ffd700', '#ff6b6b', '#4ecdc4', '#45b7d1', '#f9ca24', '#6c5ce7', '#a29bfe'];
+
+            const particles = [];
+            for (let i = 0; i < 50; i++) {
+                const angle = (Math.PI * 2 * i) / 50;
+                const speed = 3 + Math.random() * 4;
+                particles.push({
+                    x: centerX,
+                    y: centerY,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    life: 1,
+                    size: 3 + Math.random() * 4
+                });
+            }
+
+            let frame = 0;
+            const maxFrames = 60;
+
+            const animate = () => {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                particles.forEach(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.15; // gravity
+                    p.life = Math.max(0, p.life - 0.02);
+
+                    ctx.fillStyle = p.color;
+                    ctx.globalAlpha = p.life;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+
+                ctx.globalAlpha = 1;
+
+                frame++;
+                if (frame < maxFrames) {
+                    requestAnimationFrame(animate);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+            };
+
+            animate();
+        }
+
+        function createRainAnimation() {
+            const canvas = document.getElementById('animation-canvas');
+            const ctx = canvas.getContext('2d');
+
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const drops = [];
+            for (let i = 0; i < 100; i++) {
+                drops.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height - canvas.height,
+                    speed: 2 + Math.random() * 3,
+                    length: 10 + Math.random() * 10
+                });
+            }
+
+            let frame = 0;
+            const maxFrames = 120;
+
+            const animate = () => {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                ctx.strokeStyle = 'rgba(100, 150, 200, 0.6)';
+                ctx.lineWidth = 1;
+                ctx.lineCap = 'round';
+
+                drops.forEach(drop => {
+                    drop.y += drop.speed;
+
+                    if (drop.y > canvas.height) {
+                        drop.y = -drop.length;
+                        drop.x = Math.random() * canvas.width;
+                    }
+
+                    ctx.beginPath();
+                    ctx.moveTo(drop.x, drop.y);
+                    ctx.lineTo(drop.x, drop.y + drop.length);
+                    ctx.stroke();
+                });
+
+                frame++;
+                if (frame < maxFrames) {
+                    requestAnimationFrame(animate);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+            };
+
+            animate();
+        }
+
+        // Leaderboard manager
+        class LeaderboardManager {
+            constructor() {
+                this.storageKey = 'higherLowerLeaderboard';
+                this.loadScores();
+            }
+
+            loadScores() {
+                const stored = localStorage.getItem(this.storageKey);
+                this.scores = stored ? JSON.parse(stored) : [];
+            }
+
+            saveScore(playerName, streak) {
+                this.scores.push({
+                    name: playerName || 'Anonymous',
+                    streak: streak,
+                    date: new Date().toLocaleDateString()
+                });
+                this.scores.sort((a, b) => b.streak - a.streak);
+                this.scores = this.scores.slice(0, 10); // Keep top 10
+                localStorage.setItem(this.storageKey, JSON.stringify(this.scores));
+            }
+
+            getScores() {
+                return this.scores;
+            }
+
+            isHighScore(streak) {
+                if (this.scores.length < 10) return true;
+                return streak > this.scores[this.scores.length - 1].streak;
+            }
+        }
+
+        // Main game class
+        class HigherOrLowerGame {
+            constructor() {
+                this.deck = new Deck();
+                this.leaderboard = new LeaderboardManager();
+                this.currentCard = null;
+                this.nextCard = null;
+                this.streak = 0;
+                this.lives = 3;
+                this.gameActive = false;
+                this.roundActive = false;
+                this.playerName = '';
+            }
+
+            startGame() {
+                this.playerName = document.getElementById('player-name').value.trim() || 'Anonymous';
+
+                this.deck = new Deck();
+                this.streak = 0;
+                this.lives = 3;
+                this.gameActive = true;
+                this.roundActive = true;
+
+                document.getElementById('start-screen').style.display = 'none';
+                document.getElementById('end-screen').classList.remove('active');
+                document.getElementById('game-area').classList.add('active');
+                document.getElementById('result-message').textContent = '';
+
+                this.dealNewRound();
+            }
+
+            dealNewRound() {
+                // If we have a nextCard from previous round, make it the current card
+                if (this.nextCard) {
+                    this.currentCard = this.nextCard;
+                } else {
+                    this.currentCard = this.deck.dealCard();
+                }
+
+                this.nextCard = null;
+                this.roundActive = true;
+
+                document.getElementById('current-card').textContent = this.currentCard.getDisplay();
+                document.getElementById('current-card').className = `card ${this.currentCard.getSuitName()}`;
+                document.getElementById('next-card').textContent = '?';
+                document.getElementById('next-card').className = 'card hidden';
+                document.getElementById('result-message').textContent = '';
+                document.getElementById('btn-higher').disabled = false;
+                document.getElementById('btn-lower').disabled = false;
+
+                this.updateUI();
+            }
+
+            handlePlayerChoice(choice) {
+                if (!this.roundActive || !this.gameActive) return;
+
+                this.roundActive = false;
+                document.getElementById('btn-higher').disabled = true;
+                document.getElementById('btn-lower').disabled = true;
+
+                // Check if we have cards remaining
+                if (this.deck.cardsRemaining() === 0) {
+                    this.endGame();
+                    return;
+                }
+
+                this.nextCard = this.deck.dealCard();
+                this.revealCard();
+
+                setTimeout(() => {
+                    this.checkResult(choice);
+                }, 800);
+            }
+
+            revealCard() {
+                const nextCardElement = document.getElementById('next-card');
+                nextCardElement.textContent = this.nextCard.getDisplay();
+                nextCardElement.className = `card revealed ${this.nextCard.getSuitName()}`;
+            }
+
+            checkResult(choice) {
+                const currentValue = this.currentCard.getValue();
+                const nextValue = this.nextCard.getValue();
+
+                let isWin = false;
+                if (choice === 'higher' && nextValue > currentValue) {
+                    isWin = true;
+                } else if (choice === 'lower' && nextValue < currentValue) {
+                    isWin = true;
+                }
+
+                const resultElement = document.getElementById('result-message');
+                if (isWin) {
+                    resultElement.textContent = '🎆 CORRECT! 🎆';
+                    resultElement.className = 'result-message win';
+                    this.streak++;
+                    createFireworksAnimation();
+
+                    // Auto-progress to next round after animation
+                    setTimeout(() => {
+                        this.dealNewRound();
+                    }, 2000);
+                } else {
+                    resultElement.textContent = '🌧️ WRONG! 🌧️';
+                    resultElement.className = 'result-message loss';
+                    this.lives--;
+                    createRainAnimation();
+
+                    // Check if game over
+                    if (this.lives <= 0) {
+                        setTimeout(() => {
+                            this.endGame();
+                        }, 2000);
+                    } else {
+                        // Auto-progress with new card
+                        setTimeout(() => {
+                            this.dealNewRound();
+                        }, 2000);
+                    }
+                }
+
+                this.updateUI();
+            }
+
+            endGame() {
+                this.gameActive = false;
+                this.roundActive = false;
+                document.getElementById('game-area').classList.remove('active');
+                document.getElementById('end-screen').classList.add('active');
+                document.getElementById('final-score').textContent = this.streak;
+
+                // Save score to leaderboard
+                this.leaderboard.saveScore(this.playerName, this.streak);
+
+                // Display message based on streak
+                let message = '';
+                if (this.streak >= 20) {
+                    message = '🏆 LEGENDARY! 🏆';
+                } else if (this.streak >= 15) {
+                    message = '⭐ AMAZING! ⭐';
+                } else if (this.streak >= 10) {
+                    message = '👑 EXCELLENT! 👑';
+                } else if (this.streak >= 5) {
+                    message = '👍 NICE WORK! 👍';
+                } else if (this.streak >= 1) {
+                    message = '💪 GOOD START! 💪';
+                } else {
+                    message = '🎯 BETTER LUCK NEXT TIME! 🎯';
+                }
+
+                document.querySelector('.score-message').textContent = message;
+
+                // Render leaderboard
+                this.renderLeaderboard();
+            }
+
+            renderLeaderboard() {
+                const scores = this.leaderboard.getScores();
+                const leaderboardElement = document.getElementById('leaderboard');
+
+                if (scores.length === 0) {
+                    leaderboardElement.innerHTML = '<div class="leaderboard-empty">No scores yet. Be the first!</div>';
+                    return;
+                }
+
+                leaderboardElement.innerHTML = scores.map((score, index) => {
+                    const isCurrentScore = score.name === this.playerName && score.streak === this.streak;
+                    return `
+                        <div class="leaderboard-entry ${isCurrentScore ? 'highlight' : ''}">
+                            <span class="leaderboard-rank">#${index + 1}</span>
+                            <span class="leaderboard-name">${score.name}</span>
+                            <span class="leaderboard-score">${score.streak}</span>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            restartGame() {
+                document.getElementById('end-screen').classList.remove('active');
+                document.getElementById('start-screen').style.display = 'flex';
+                document.getElementById('player-name').value = this.playerName;
+                document.getElementById('player-name').focus();
+                document.getElementById('player-name').select();
+            }
+
+            nextPlayer() {
+                document.getElementById('end-screen').classList.remove('active');
+                document.getElementById('start-screen').style.display = 'flex';
+                document.getElementById('player-name').value = '';
+                document.getElementById('player-name').focus();
+            }
+
+            updateUI() {
+                document.getElementById('streak-display').textContent = this.streak;
+                document.getElementById('lives-display').textContent = this.lives;
+                document.getElementById('cards-left').textContent = this.deck.cardsRemaining();
+            }
+        }
+
+        // Initialize game
+        const game = new HigherOrLowerGame();
+
+        // Handle window resize for animations
+        window.addEventListener('resize', () => {
+            const canvas = document.getElementById('animation-canvas');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+    </script>
+</body>
+</html>
